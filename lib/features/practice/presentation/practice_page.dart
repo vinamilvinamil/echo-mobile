@@ -2,19 +2,16 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../di/providers.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
+import '../../../di/providers.dart';
+import '../../../ui/tokens.dart';
+import '../../../ui/widgets.dart';
 import '../../vocabulary/presentation/lookup_sheet.dart';
 import '../domain/entities/practice.dart';
-import 'practice_providers.dart';
 import '../domain/usecases/practice_usecases.dart';
+import 'practice_providers.dart';
 
-SaveProgressParams progressParams(String uvId, int index, int total) => SaveProgressParams(
-      uvId,
-      index,
-      total == 0 ? 0 : ((index + 1) * 100 ~/ total),
-    );
-
+/// Luyện shadowing: video YouTube thật, câu hiện tại, tự dừng, tra từ, ghi âm.
 class PracticePage extends ConsumerStatefulWidget {
   const PracticePage({super.key, required this.uvId, this.initialIndex});
   final String uvId;
@@ -28,7 +25,7 @@ class _PracticePageState extends ConsumerState<PracticePage> {
   YoutubePlayerController? _yt;
   Timer? _ticker;
   int _index = 0;
-  bool _autoPause = true; // tự dừng khi hết câu để người học nhại lại
+  bool _autoPause = true;
 
   @override
   void dispose() {
@@ -38,94 +35,148 @@ class _PracticePageState extends ConsumerState<PracticePage> {
   }
 
   void _setup(PracticeData d) {
-    if (_yt != null) return;
+    if (_yt != null || d.youtubeId.isEmpty) return;
     _index = (widget.initialIndex ?? d.lastIdx).clamp(0, d.sentences.isEmpty ? 0 : d.sentences.length - 1).toInt();
-    _yt = YoutubePlayerController(
-      initialVideoId: d.youtubeId,
-      flags: const YoutubePlayerFlags(autoPlay: false, mute: false),
-    );
-    _ticker = Timer.periodic(const Duration(milliseconds: 250), (_) => _checkAutoPause(d));
+    _yt = YoutubePlayerController(initialVideoId: d.youtubeId, flags: const YoutubePlayerFlags(autoPlay: false));
+    _ticker = Timer.periodic(const Duration(milliseconds: 250), (_) {
+      final yt = _yt;
+      if (!_autoPause || yt == null || d.sentences.isEmpty || !yt.value.isPlaying) return;
+      if (yt.value.position.inMilliseconds >= d.sentences[_index].endMs) yt.pause();
+    });
   }
 
-  /// Dừng khi phát vượt quá cuối câu hiện tại.
-  void _checkAutoPause(PracticeData d) {
-    final yt = _yt;
-    if (!_autoPause || yt == null || d.sentences.isEmpty) return;
-    if (!yt.value.isPlaying) return;
-    final end = d.sentences[_index].endMs;
-    if (yt.value.position.inMilliseconds >= end) yt.pause();
-  }
-
-  Future<void> _select(PracticeData d, int i) async {
-    final s = d.sentences[i];
+  Future<void> _go(PracticeData d, int i) async {
+    if (i < 0 || i >= d.sentences.length) return;
     setState(() => _index = i);
-    _yt?.seekTo(Duration(milliseconds: s.startMs));
-    await ref.read(saveProgressUseCaseProvider)(
-      progressParams(d.userVideoId, i, d.sentences.length),
-    );
+    _yt?.seekTo(Duration(milliseconds: d.sentences[i].startMs));
+    await ref.read(saveProgressUseCaseProvider)(progressParams(d.userVideoId, i, d.sentences.length));
   }
 
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(practiceProvider(widget.uvId));
     ref.listen(practiceProvider(widget.uvId), (_, next) => next.whenData(_setup));
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Luyện shadowing'),
-        actions: [
-          Row(children: [
-            const Text('Tự dừng'),
-            Switch(value: _autoPause, onChanged: (v) => setState(() => _autoPause = v)),
-          ]),
-        ],
-      ),
-      body: async.when(
+    return EchoScaffold(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+      child: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Không tải được bài: $e')),
         data: (d) {
-          if (d.sentences.isEmpty) return const Center(child: Text('Bài này chưa có câu nào'));
+          if (d.sentences.isEmpty) {
+            return Column(children: [
+              NavHeader(back: '/library', title: 'Luyện shadowing'),
+              const Expanded(child: Center(child: Text('Bài này chưa có câu. Hãy dán phụ đề SRT.'))),
+              PrimaryButton(label: 'Dán phụ đề', onPressed: () => context.go('/subtitles/${widget.uvId}')),
+            ]);
+          }
           final s = d.sentences[_index];
-          return Column(children: [
-            if (_yt != null) YoutubePlayer(controller: _yt!, showVideoProgressIndicator: true),
-            Expanded(
-              child: ListView.builder(
-                itemCount: d.sentences.length,
-                itemBuilder: (context, i) => ListTile(
-                  selected: i == _index,
-                  title: Text(d.sentences[i].textEn),
-                  subtitle: d.sentences[i].textVi == null ? null : Text(d.sentences[i].textVi!),
-                  onTap: () => _select(d, i),
-                ),
-              ),
+          return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
+            NavHeader(
+              back: '/library',
+              title: 'Luyện shadowing',
+              sub: 'Câu ${_index + 1} / ${d.sentences.length}',
+              right: TextButton(onPressed: () => _lookupHint(context), child: const Text('Tra từ', style: TextStyle(color: Colors.black))),
             ),
-            Container(
-              color: Colors.white,
-              padding: const EdgeInsets.all(16),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                // Chạm vào từ để tra nghĩa và lưu vào từ vựng
-                Wrap(spacing: 4, children: [
+            if (_yt != null)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: YoutubePlayer(controller: _yt!, showVideoProgressIndicator: true),
+              )
+            else
+              Container(height: 200, decoration: BoxDecoration(color: EchoTokens.thumb, borderRadius: BorderRadius.circular(24)),
+                  alignment: Alignment.center, child: const Text('Đang tải video...', style: TextStyle(color: Colors.white70))),
+            const SizedBox(height: 14),
+            Row(children: [
+              for (var i = 0; i < d.sentences.length && i < 12; i++)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: Container(
+                    width: i == _index ? 22 : 6,
+                    height: 6,
+                    decoration: BoxDecoration(color: i <= _index ? EchoTokens.ink : const Color(0xFFD4D4DA), borderRadius: BorderRadius.circular(3)),
+                  ),
+                ),
+            ]),
+            const SizedBox(height: 14),
+            EchoCard(
+              padding: const EdgeInsets.all(22),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Wrap(children: [
                   for (final w in s.textEn.split(' '))
                     InkWell(
-                      onTap: () => showLookupSheet(context, ref, w.replaceAll(RegExp(r'[^A-Za-z\-]'), ''), s.textEn),
-                      child: Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Text(w, style: const TextStyle(fontSize: 16))),
+                      onTap: () => showLookupSheet(context, ref, w.replaceAll(RegExp(r"[^A-Za-z'\-]"), ''), s.textEn),
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: 5, bottom: 2),
+                        child: Text(w, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, height: 1.35)),
+                      ),
                     ),
                 ]),
-                const SizedBox(height: 12),
-                FilledButton(
-                  onPressed: () => context.push('/record', extra: {
-                    'uvId': d.userVideoId,
-                    'sentenceId': s.id,
-                    'text': s.textEn,
-                    'idx': _index,
-                    'total': d.sentences.length,
-                  }),
-                  child: const Text('Ghi âm câu này'),
-                ),
+                if (s.textVi != null) ...[
+                  const SizedBox(height: 10),
+                  Text(s.textVi!, style: const TextStyle(fontSize: 15, color: EchoTokens.muted, height: 1.4)),
+                ],
               ]),
+            ),
+            const SizedBox(height: 16),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              _ctl(Icons.replay, () => _go(d, _index)),
+              const SizedBox(width: 18),
+              _ctl(Icons.skip_previous, () => _go(d, _index - 1)),
+              const SizedBox(width: 18),
+              InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () {
+                  final yt = _yt;
+                  if (yt == null) return;
+                  yt.value.isPlaying ? yt.pause() : yt.play();
+                  setState(() {});
+                },
+                child: Container(width: 64, height: 64, decoration: const BoxDecoration(color: Colors.black, shape: BoxShape.circle),
+                    child: Icon(_yt?.value.isPlaying == true ? Icons.pause : Icons.play_arrow, color: Colors.white, size: 30)),
+              ),
+              const SizedBox(width: 18),
+              _ctl(Icons.skip_next, () => _go(d, _index + 1)),
+            ]),
+            const SizedBox(height: 14),
+            EchoCard(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(children: [
+                const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Tự dừng sau mỗi câu', style: TextStyle(fontSize: 16)),
+                  Text('Dừng để bạn nhại lại', style: TextStyle(fontSize: 13, color: EchoTokens.muted)),
+                ])),
+                Switch(value: _autoPause, activeColor: EchoTokens.bar, onChanged: (v) => setState(() => _autoPause = v)),
+              ]),
+            ),
+            const SizedBox(height: 16),
+            PrimaryButton(
+              label: 'Ghi âm và so sánh',
+              dark: true,
+              onPressed: () => context.push('/record', extra: {
+                'uvId': d.userVideoId,
+                'sentenceId': s.id,
+                'text': s.textEn,
+                'idx': _index,
+                'total': d.sentences.length,
+              }),
             ),
           ]);
         },
       ),
     );
   }
+
+  void _lookupHint(BuildContext context) =>
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Chạm vào từ trong câu để tra')));
+
+  Widget _ctl(IconData icon, VoidCallback onTap) => InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: Container(
+          width: 52,
+          height: 52,
+          decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: EchoTokens.cardShadow),
+          child: Icon(icon, color: EchoTokens.ink, size: 26),
+        ),
+      );
 }

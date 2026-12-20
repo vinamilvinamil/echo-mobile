@@ -16,7 +16,7 @@ class AttemptRepositoryImpl implements AttemptRepository {
     required File audio,
     required int durationMs,
   }) async {
-    const contentType = 'audio/m4a';
+    const contentType = 'audio/wav'; // WAV 16 kHz mono, định dạng Azure cần
     final ticket = await _remote.uploadTicket(contentType);
     try {
       await _remote.uploadFile(ticket['upload_url'] as String, audio, contentType);

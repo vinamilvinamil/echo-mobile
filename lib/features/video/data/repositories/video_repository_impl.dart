@@ -17,4 +17,8 @@ class VideoRepositoryImpl implements VideoRepository {
 
   @override
   Future<void> retryJob(String jobId) => _remote.retryJob(jobId);
+
+  @override
+  Future<int> addManualTranscript(String userVideoId, String content) async =>
+      (await _remote.addManualTranscript(userVideoId, content))['sentences'] as int;
 }

@@ -17,6 +17,7 @@ class Attempt {
     this.rhythm,
     this.intonation,
     this.confidence,
+    this.durationMs,
     this.words = const [],
   });
   final String id;
@@ -28,6 +29,8 @@ class Attempt {
   final int? intonation;
   final String? confidence;
   final List<WordResult> words;
+
+  final int? durationMs;
 
   bool get isTerminal => status == 'scored' || status == 'no_voice' || status == 'failed';
 }

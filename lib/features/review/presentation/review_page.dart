@@ -1,173 +1,83 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_tts/flutter_tts.dart';
 import 'package:go_router/go_router.dart';
-import '../domain/entities/review.dart';
-import 'review_controller.dart';
+import '../../../ui/tokens.dart';
+import '../../../ui/widgets.dart';
+import '../presentation/review_controller.dart';
 
+/// Ôn thẻ lật theo thiết kế "Review": mặt trước là từ, lật để xem nghĩa, rồi tự đánh giá.
 class ReviewPage extends ConsumerStatefulWidget {
-  const ReviewPage({super.key, required this.mode, this.categoryId});
-  final String mode;
+  const ReviewPage({super.key, this.categoryId});
   final String? categoryId;
-
   @override
   ConsumerState<ReviewPage> createState() => _ReviewPageState();
 }
 
 class _ReviewPageState extends ConsumerState<ReviewPage> {
-  final _input = TextEditingController();
-  final _tts = FlutterTts();
-
   @override
   void initState() {
     super.initState();
-    Future.microtask(() => ref.read(reviewControllerProvider.notifier).start(mode: widget.mode, categoryId: widget.categoryId));
-  }
-
-  @override
-  void dispose() {
-    _input.dispose();
-    _tts.stop();
-    super.dispose();
+    Future.microtask(() => ref.read(reviewControllerProvider.notifier).start(mode: 'flip', categoryId: widget.categoryId));
   }
 
   Future<void> _next() async {
-    _input.clear();
-    final summary = await ref.read(reviewControllerProvider.notifier).next();
-    if (summary != null && mounted) {
-      context.pushReplacement('/review-done', extra: {
-        'again': summary.again,
-        'hard': summary.hard,
-        'good': summary.good,
-        'retry': summary.retryItemIds,
-        'mode': widget.mode,
-        'categoryId': widget.categoryId,
-      });
+    final s = await ref.read(reviewControllerProvider.notifier).next();
+    if (s != null && mounted) {
+      context.go('/review-done', extra: {'again': s.again, 'hard': s.hard, 'good': s.good, 'retry': s.retryItemIds, 'categoryId': widget.categoryId});
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final st = ref.watch(reviewControllerProvider);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(st.total == 0 ? 'Ôn tập' : '${st.index + 1} / ${st.total}'),
-        leading: IconButton(icon: const Icon(Icons.close), onPressed: () => context.pop()),
-      ),
-      body: switch (st.phase) {
-        ReviewPhase.loading => const Center(child: CircularProgressIndicator()),
-        ReviewPhase.error => Center(child: Text(st.error ?? 'Có lỗi')),
-        ReviewPhase.finished => const Center(child: Text('Hoàn thành')),
-        _ => _body(st),
-      },
-    );
-  }
-
-  Widget _body(ReviewState st) {
-    final c = st.card!;
     final ctrl = ref.read(reviewControllerProvider.notifier);
+    final c = st.card;
     final revealed = st.phase == ReviewPhase.revealed;
-    return Padding(
-      padding: const EdgeInsets.all(16),
+    return EchoScaffold(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       child: Column(children: [
-        Expanded(child: Card(
-          child: Center(child: Padding(padding: const EdgeInsets.all(24), child: _cardContent(st, c))),
-        )),
-        const SizedBox(height: 16),
-        if (st.mode == 'flip') ..._flipActions(st, ctrl, revealed),
-        if (st.mode != 'flip') ..._typeActions(st, ctrl, revealed, c),
-        if (revealed)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: FilledButton(onPressed: _next, child: const Text('Tiếp theo')),
-          ),
+        NavHeader(close: true, back: '/vocabulary', sub: st.total == 0 ? '' : '${st.index + 1} / ${st.total}', title: 'Ôn tập'),
+        EchoBar(value: st.total == 0 ? 0 : (st.index + 1) / st.total),
+        const SizedBox(height: 18),
+        if (st.phase == ReviewPhase.error) Expanded(child: Center(child: Text(st.error ?? 'Có lỗi'))),
+        if (st.phase == ReviewPhase.loading) const Expanded(child: Center(child: CircularProgressIndicator())),
+        if (c != null) ...[
+          Expanded(child: GestureDetector(
+            onTap: revealed ? null : ctrl.reveal,
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(28),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24), boxShadow: EchoTokens.cardShadow),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Text(c.word ?? '', style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w700)),
+                if (c.ipa != null) Text(c.ipa!, style: const TextStyle(fontSize: 17, color: EchoTokens.muted)),
+                if (!revealed) ...[
+                  const SizedBox(height: 18),
+                  const Text('Lật để xem nghĩa', style: TextStyle(fontSize: 15, color: EchoTokens.muted)),
+                ] else ...[
+                  const SizedBox(height: 22),
+                  Text(c.meaningVi, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600), textAlign: TextAlign.center),
+                  if (c.exampleEn != null) ...[
+                    const SizedBox(height: 14),
+                    Text(c.exampleEn!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, height: 1.4, color: EchoTokens.tertiary)),
+                  ],
+                ],
+              ]),
+            ),
+          )),
+          const SizedBox(height: 16),
+          if (revealed && st.result == null) ...[
+            Row(children: [
+              Expanded(child: OutlinedButton(onPressed: () => ctrl.rate('again'), child: const Text('Chưa nhớ'))),
+              const SizedBox(width: 8),
+              Expanded(child: OutlinedButton(onPressed: () => ctrl.rate('hard'), child: const Text('Khó'))),
+              const SizedBox(width: 8),
+              Expanded(child: FilledButton(onPressed: () => ctrl.rate('good'), child: const Text('Nhớ'))),
+            ]),
+          ],
+          if (st.result != null) PrimaryButton(label: 'Tiếp theo', onPressed: _next),
+        ],
       ]),
     );
-  }
-
-  Widget _cardContent(ReviewState st, ReviewCard c) {
-    final revealed = st.phase == ReviewPhase.revealed;
-    if (st.mode == 'flip') {
-      if (!revealed) {
-        return Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(c.word ?? '', style: Theme.of(context).textTheme.displaySmall),
-          if (c.ipa != null) Text(c.ipa!),
-          const SizedBox(height: 16),
-          TextButton(onPressed: () => ref.read(reviewControllerProvider.notifier).reveal(), child: const Text('Lật để xem nghĩa')),
-        ]);
-      }
-      return Column(mainAxisSize: MainAxisSize.min, children: [
-        Text(c.word ?? '', style: Theme.of(context).textTheme.headlineMedium),
-        const SizedBox(height: 8),
-        Text(c.meaningVi, style: Theme.of(context).textTheme.titleLarge),
-        if (c.exampleEn != null) ...[const SizedBox(height: 12), Text(c.exampleEn!, textAlign: TextAlign.center)],
-      ]);
-    }
-    if (st.mode == 'listen_type') {
-      return Column(mainAxisSize: MainAxisSize.min, children: [
-        Text(revealed ? (c.exampleEn ?? '') : (c.exampleBlank ?? ''), textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 12),
-        Text('Nghĩa: ${c.meaningVi}'),
-        const SizedBox(height: 12),
-        if (revealed)
-          TextButton.icon(icon: const Icon(Icons.volume_up), label: const Text('Nghe lại'), onPressed: () => _speak(c.exampleEn)),
-      ]);
-    }
-    return Column(mainAxisSize: MainAxisSize.min, children: [
-      Text(c.meaningVi, style: Theme.of(context).textTheme.headlineSmall, textAlign: TextAlign.center),
-      if (c.pos != null) Text(c.pos!),
-      if (revealed) ...[const SizedBox(height: 12), Text(c.word ?? '', style: Theme.of(context).textTheme.headlineMedium)],
-    ]);
-  }
-
-  Future<void> _speak(String? text) async {
-    if (text == null || text.isEmpty) return;
-    await _tts.setLanguage('en-US');
-    await _tts.speak(text);
-  }
-
-  List<Widget> _flipActions(ReviewState st, ReviewController ctrl, bool revealed) {
-    if (!revealed) return const [];
-    return [
-      Row(children: [
-        Expanded(child: OutlinedButton(onPressed: () => ctrl.rate('again'), child: const Text('Chưa nhớ'))),
-        const SizedBox(width: 8),
-        Expanded(child: OutlinedButton(onPressed: () => ctrl.rate('hard'), child: const Text('Khó'))),
-        const SizedBox(width: 8),
-        Expanded(child: FilledButton(onPressed: () => ctrl.rate('good'), child: const Text('Nhớ'))),
-      ]),
-    ];
-  }
-
-  List<Widget> _typeActions(ReviewState st, ReviewController ctrl, bool revealed, ReviewCard c) {
-    final r = st.result;
-    return [
-      if (!revealed)
-        TextField(
-          controller: _input,
-          autocorrect: false,
-          textInputAction: TextInputAction.done,
-          decoration: const InputDecoration(hintText: 'Gõ từ tiếng Anh'),
-          onSubmitted: (v) => ctrl.submitTyped(v.trim()),
-        ),
-      if (!revealed) ...[
-        const SizedBox(height: 12),
-        Row(children: [
-          Expanded(child: OutlinedButton(onPressed: ctrl.hint, child: const Text('Gợi ý'))),
-          const SizedBox(width: 8),
-          Expanded(child: FilledButton(onPressed: () => ctrl.submitTyped(_input.text.trim()), child: const Text('Kiểm tra'))),
-        ]),
-      ],
-      if (st.hint != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(st.hint!, textAlign: TextAlign.center)),
-      if (revealed && r != null)
-        Padding(
-          padding: const EdgeInsets.only(top: 12),
-          child: Text(
-            r.isCorrect == true ? 'Chính xác!' : 'Chưa đúng. Đáp án: ${r.correctAnswer ?? c.word ?? ''}',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: r.isCorrect == true ? Colors.green : Colors.red, fontWeight: FontWeight.w600),
-          ),
-        ),
-    ];
   }
 }

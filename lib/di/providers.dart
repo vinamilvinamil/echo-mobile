@@ -22,6 +22,7 @@ import '../features/video/data/datasources/video_remote_datasource.dart';
 import '../features/video/data/repositories/video_repository_impl.dart';
 import '../features/video/domain/repositories/video_repository.dart';
 import '../features/video/domain/usecases/video_usecases.dart';
+import '../features/video/domain/usecases/manual_transcript_usecase.dart';
 import '../features/attempt/data/datasources/attempt_remote_datasource.dart';
 import '../features/attempt/data/repositories/attempt_repository_impl.dart';
 import '../features/attempt/domain/repositories/attempt_repository.dart';
@@ -78,6 +79,7 @@ final videoRepositoryProvider = Provider<VideoRepository>((ref) =>
 final addVideoUseCaseProvider = Provider((ref) => AddVideoUseCase(ref.read(videoRepositoryProvider)));
 final getJobUseCaseProvider = Provider((ref) => GetJobUseCase(ref.read(videoRepositoryProvider)));
 final retryJobUseCaseProvider = Provider((ref) => RetryJobUseCase(ref.read(videoRepositoryProvider)));
+final manualTranscriptUseCaseProvider = Provider((ref) => AddManualTranscriptUseCase(ref.read(videoRepositoryProvider)));
 
 // ---- Practice (luyện shadowing) ----
 final practiceRepositoryProvider = Provider<PracticeRepository>((ref) =>
