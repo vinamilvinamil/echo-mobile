@@ -1,7 +1,8 @@
 class AddResult {
-  const AddResult({required this.userVideoId, this.jobId});
+  const AddResult({required this.userVideoId, this.jobId, this.status});
   final String userVideoId;
   final String? jobId;
+  final String? status;
 }
 
 class JobStep {

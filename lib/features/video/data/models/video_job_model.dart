@@ -4,6 +4,7 @@ class VideoJobModel {
   static AddResult addResultFromJson(Map<String, dynamic> j) => AddResult(
         userVideoId: j['user_video_id'] as String,
         jobId: j['job_id'] as String?,
+        status: j['status'] as String?
       );
 
   static JobStatus jobFromJson(Map<String, dynamic> j) {

@@ -9,5 +9,13 @@ abstract interface class AttemptRepository {
     required File audio,
     required int durationMs,
   });
+
+  Future<String> submitMobileScore({
+    required String userVideoId,
+    required String sentenceId,
+    required String recognizedText,
+    required Attempt attempt,
+  });
+
   Future<Attempt> getAttempt(String attemptId);
 }

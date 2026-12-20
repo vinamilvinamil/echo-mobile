@@ -25,7 +25,15 @@ class _AddLinkPageState extends ConsumerState<AddLinkPage> {
   Widget build(BuildContext context) {
     ref.listen(addVideoControllerProvider, (_, next) {
       final r = next.valueOrNull;
-      if (r != null && r.jobId != null) context.go('/processing/${r.userVideoId}/${r.jobId}');
+      if (r != null) {
+      if (r.jobId != null) {
+        context.go('/processing/${r.userVideoId}/${r.jobId}');
+      } else if (r.status == 'needs_subtitles') {
+        context.go('/subtitles/${r.userVideoId}');
+      } else {
+        context.go('/practice/${r.userVideoId}');
+      }
+    }
       if (next.hasError) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${next.error}')));
     });
     final state = ref.watch(addVideoControllerProvider);

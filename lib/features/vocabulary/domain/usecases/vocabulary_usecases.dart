@@ -16,12 +16,20 @@ class CreateCategoryUseCase extends UseCase<VocabCategory, String> {
   Future<VocabCategory> call(String name) => _repo.createCategory(name);
 }
 
-class ListItemsUseCase extends UseCase<List<VocabItem>, ({String? categoryId, String? query})> {
+class ListItemsUseCase
+    extends UseCase<List<VocabItem>, ({String? categoryId, String? query})> {
   const ListItemsUseCase(this._repo);
   final VocabularyRepository _repo;
   @override
   Future<List<VocabItem>> call(({String? categoryId, String? query}) p) =>
       _repo.items(categoryId: p.categoryId, query: p.query);
+}
+
+class LookupDictionaryUseCase extends UseCase<DictionaryEntry, String> {
+  const LookupDictionaryUseCase(this._repo);
+  final VocabularyRepository _repo;
+  @override
+  Future<DictionaryEntry> call(String word) => _repo.lookupWord(word);
 }
 
 class CreateItemUseCase extends UseCase<VocabItem, NewVocabItem> {

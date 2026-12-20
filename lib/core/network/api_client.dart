@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import '../config.dart';
 import '../error/app_exception.dart';
 import '../storage/token_storage.dart';
+import 'curl_log.dart';
 
 /// Gọi HTTP: gắn token, tự làm mới khi 401 (một lần), đổi lỗi thành AppException.
 class ApiClient {
@@ -14,6 +15,8 @@ class ApiClient {
       contentType: Headers.jsonContentType,
     ));
     _dio.interceptors.add(InterceptorsWrapper(onRequest: _onRequest, onError: _onError));
+    // Đặt sau _onRequest để curl đã có header Authorization.
+    _dio.interceptors.add(CurlLogInterceptor());
   }
 
   final TokenStorage _tokens;
@@ -73,6 +76,7 @@ class ApiClient {
   }
 
   Future<void> putFile(String url, File file, String contentType) async {
+    logUploadCurl(url, file.path, contentType);
     await Dio().put<void>(url,
         data: file.openRead(),
         options: Options(headers: {'Content-Type': contentType, 'Content-Length': await file.length()}));

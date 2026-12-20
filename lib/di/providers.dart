@@ -50,72 +50,106 @@ final apiClientProvider = Provider<ApiClient>((ref) => ApiClient(
     ));
 
 // ---- Auth ----
-final authRepositoryProvider = Provider<AuthRepository>((ref) => AuthRepositoryImpl(
-      AuthRemoteDataSource(ref.read(apiClientProvider)),
-      ref.read(tokenStorageProvider),
-    ));
+final authRepositoryProvider =
+    Provider<AuthRepository>((ref) => AuthRepositoryImpl(
+          AuthRemoteDataSource(ref.read(apiClientProvider)),
+          ref.read(tokenStorageProvider),
+        ));
 
-final loginUseCaseProvider = Provider((ref) => LoginUseCase(ref.read(authRepositoryProvider)));
-final registerUseCaseProvider = Provider((ref) => RegisterUseCase(ref.read(authRepositoryProvider)));
-final logoutUseCaseProvider = Provider((ref) => LogoutUseCase(ref.read(authRepositoryProvider)));
-final hasSessionUseCaseProvider = Provider((ref) => HasSessionUseCase(ref.read(authRepositoryProvider)));
+final loginUseCaseProvider =
+    Provider((ref) => LoginUseCase(ref.read(authRepositoryProvider)));
+final registerUseCaseProvider =
+    Provider((ref) => RegisterUseCase(ref.read(authRepositoryProvider)));
+final logoutUseCaseProvider =
+    Provider((ref) => LogoutUseCase(ref.read(authRepositoryProvider)));
+final hasSessionUseCaseProvider =
+    Provider((ref) => HasSessionUseCase(ref.read(authRepositoryProvider)));
 
 // ---- Home ----
 final homeRepositoryProvider = Provider<HomeRepository>((ref) =>
     HomeRepositoryImpl(HomeRemoteDataSource(ref.read(apiClientProvider))));
 
-final getHomeUseCaseProvider = Provider((ref) => GetHomeUseCase(ref.read(homeRepositoryProvider)));
+final getHomeUseCaseProvider =
+    Provider((ref) => GetHomeUseCase(ref.read(homeRepositoryProvider)));
 
 // ---- Library ----
 final libraryRepositoryProvider = Provider<LibraryRepository>((ref) =>
-    LibraryRepositoryImpl(LibraryRemoteDataSource(ref.read(apiClientProvider))));
+    LibraryRepositoryImpl(
+        LibraryRemoteDataSource(ref.read(apiClientProvider))));
 
-final getLibraryUseCaseProvider = Provider((ref) => GetLibraryUseCase(ref.read(libraryRepositoryProvider)));
+final getLibraryUseCaseProvider =
+    Provider((ref) => GetLibraryUseCase(ref.read(libraryRepositoryProvider)));
 
 // ---- Video (thêm link, theo dõi xử lý) ----
 final videoRepositoryProvider = Provider<VideoRepository>((ref) =>
     VideoRepositoryImpl(VideoRemoteDataSource(ref.read(apiClientProvider))));
 
-final addVideoUseCaseProvider = Provider((ref) => AddVideoUseCase(ref.read(videoRepositoryProvider)));
-final getJobUseCaseProvider = Provider((ref) => GetJobUseCase(ref.read(videoRepositoryProvider)));
-final retryJobUseCaseProvider = Provider((ref) => RetryJobUseCase(ref.read(videoRepositoryProvider)));
-final manualTranscriptUseCaseProvider = Provider((ref) => AddManualTranscriptUseCase(ref.read(videoRepositoryProvider)));
+final addVideoUseCaseProvider =
+    Provider((ref) => AddVideoUseCase(ref.read(videoRepositoryProvider)));
+final getJobUseCaseProvider =
+    Provider((ref) => GetJobUseCase(ref.read(videoRepositoryProvider)));
+final retryJobUseCaseProvider =
+    Provider((ref) => RetryJobUseCase(ref.read(videoRepositoryProvider)));
+final manualTranscriptUseCaseProvider = Provider(
+    (ref) => AddManualTranscriptUseCase(ref.read(videoRepositoryProvider)));
 
 // ---- Practice (luyện shadowing) ----
 final practiceRepositoryProvider = Provider<PracticeRepository>((ref) =>
-    PracticeRepositoryImpl(PracticeRemoteDataSource(ref.read(apiClientProvider))));
+    PracticeRepositoryImpl(
+        PracticeRemoteDataSource(ref.read(apiClientProvider))));
 
-final getPracticeUseCaseProvider = Provider((ref) => GetPracticeUseCase(ref.read(practiceRepositoryProvider)));
-final saveProgressUseCaseProvider = Provider((ref) => SaveProgressUseCase(ref.read(practiceRepositoryProvider)));
+final getPracticeUseCaseProvider =
+    Provider((ref) => GetPracticeUseCase(ref.read(practiceRepositoryProvider)));
+final saveProgressUseCaseProvider = Provider(
+    (ref) => SaveProgressUseCase(ref.read(practiceRepositoryProvider)));
 
 // ---- Ghi âm và chấm điểm ----
 final attemptRepositoryProvider = Provider<AttemptRepository>((ref) =>
-    AttemptRepositoryImpl(AttemptRemoteDataSource(ref.read(apiClientProvider))));
+    AttemptRepositoryImpl(
+        AttemptRemoteDataSource(ref.read(apiClientProvider))));
 
-final submitAttemptUseCaseProvider = Provider((ref) => SubmitAttemptUseCase(ref.read(attemptRepositoryProvider)));
-final getAttemptUseCaseProvider = Provider((ref) => GetAttemptUseCase(ref.read(attemptRepositoryProvider)));
+final submitAttemptUseCaseProvider = Provider(
+    (ref) => SubmitAttemptUseCase(ref.read(attemptRepositoryProvider)));
+final submitMobileAttemptUseCaseProvider = Provider(
+    (ref) => SubmitMobileAttemptUseCase(ref.read(attemptRepositoryProvider)));
+final getAttemptUseCaseProvider =
+    Provider((ref) => GetAttemptUseCase(ref.read(attemptRepositoryProvider)));
 
 // ---- Tiến độ ----
 final progressRepositoryProvider = Provider<ProgressRepository>((ref) =>
-    ProgressRepositoryImpl(ProgressRemoteDataSource(ref.read(apiClientProvider))));
+    ProgressRepositoryImpl(
+        ProgressRemoteDataSource(ref.read(apiClientProvider))));
 
-final getProgressUseCaseProvider = Provider((ref) => GetProgressUseCase(ref.read(progressRepositoryProvider)));
+final getProgressUseCaseProvider =
+    Provider((ref) => GetProgressUseCase(ref.read(progressRepositoryProvider)));
 
 // ---- Từ vựng ----
 final vocabularyRepositoryProvider = Provider<VocabularyRepository>((ref) =>
-    VocabularyRepositoryImpl(VocabularyRemoteDataSource(ref.read(apiClientProvider))));
+    VocabularyRepositoryImpl(
+        VocabularyRemoteDataSource(ref.read(apiClientProvider))));
 
-final listCategoriesUseCaseProvider = Provider((ref) => ListCategoriesUseCase(ref.read(vocabularyRepositoryProvider)));
-final createCategoryUseCaseProvider = Provider((ref) => CreateCategoryUseCase(ref.read(vocabularyRepositoryProvider)));
-final listItemsUseCaseProvider = Provider((ref) => ListItemsUseCase(ref.read(vocabularyRepositoryProvider)));
-final createItemUseCaseProvider = Provider((ref) => CreateItemUseCase(ref.read(vocabularyRepositoryProvider)));
-final deleteItemUseCaseProvider = Provider((ref) => DeleteItemUseCase(ref.read(vocabularyRepositoryProvider)));
+final listCategoriesUseCaseProvider = Provider(
+    (ref) => ListCategoriesUseCase(ref.read(vocabularyRepositoryProvider)));
+final createCategoryUseCaseProvider = Provider(
+    (ref) => CreateCategoryUseCase(ref.read(vocabularyRepositoryProvider)));
+final listItemsUseCaseProvider =
+    Provider((ref) => ListItemsUseCase(ref.read(vocabularyRepositoryProvider)));
+final lookupDictionaryUseCaseProvider = Provider(
+    (ref) => LookupDictionaryUseCase(ref.read(vocabularyRepositoryProvider)));
+final createItemUseCaseProvider = Provider(
+    (ref) => CreateItemUseCase(ref.read(vocabularyRepositoryProvider)));
+final deleteItemUseCaseProvider = Provider(
+    (ref) => DeleteItemUseCase(ref.read(vocabularyRepositoryProvider)));
 
 // ---- Ôn tập ----
 final reviewRepositoryProvider = Provider<ReviewRepository>((ref) =>
     ReviewRepositoryImpl(ReviewRemoteDataSource(ref.read(apiClientProvider))));
 
-final startReviewUseCaseProvider = Provider((ref) => StartReviewUseCase(ref.read(reviewRepositoryProvider)));
-final saveReviewResultUseCaseProvider = Provider((ref) => SaveReviewResultUseCase(ref.read(reviewRepositoryProvider)));
-final getHintUseCaseProvider = Provider((ref) => GetHintUseCase(ref.read(reviewRepositoryProvider)));
-final finishReviewUseCaseProvider = Provider((ref) => FinishReviewUseCase(ref.read(reviewRepositoryProvider)));
+final startReviewUseCaseProvider =
+    Provider((ref) => StartReviewUseCase(ref.read(reviewRepositoryProvider)));
+final saveReviewResultUseCaseProvider = Provider(
+    (ref) => SaveReviewResultUseCase(ref.read(reviewRepositoryProvider)));
+final getHintUseCaseProvider =
+    Provider((ref) => GetHintUseCase(ref.read(reviewRepositoryProvider)));
+final finishReviewUseCaseProvider =
+    Provider((ref) => FinishReviewUseCase(ref.read(reviewRepositoryProvider)));

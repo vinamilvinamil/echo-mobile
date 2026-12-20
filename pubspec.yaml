@@ -22,6 +22,8 @@ dependencies:
   flutter_tts: ^4.0.2
   uuid: ^4.4.2
   percent_indicator: ^4.2.5
+  sherpa_onnx: 2.0.4
+  audioplayers: ^6.8.1
 
 dev_dependencies:
   flutter_test:

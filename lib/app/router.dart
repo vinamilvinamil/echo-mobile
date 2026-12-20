@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../features/attempt/domain/entities/attempt.dart';
 import '../features/attempt/presentation/compare_page.dart';
 import '../features/attempt/presentation/recording_issues_page.dart';
 import '../features/attempt/presentation/recording_page.dart';
@@ -32,7 +33,8 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(refresh.dispose);
   ref.listen(sessionProvider, (_, __) => refresh.value++);
 
-  int intQ(GoRouterState s, String k, [int d = 0]) => int.tryParse(s.uri.queryParameters[k] ?? '') ?? d;
+  int intQ(GoRouterState s, String k, [int d = 0]) =>
+      int.tryParse(s.uri.queryParameters[k] ?? '') ?? d;
 
   return GoRouter(
     initialLocation: '/home',
@@ -57,15 +59,20 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/add-link', builder: (_, __) => const AddLinkPage()),
       GoRoute(
         path: '/subtitles/:uvId',
-        builder: (_, s) => SubtitlesPage(uvId: s.pathParameters['uvId']!, jobId: s.uri.queryParameters['job']),
+        builder: (_, s) => SubtitlesPage(
+            uvId: s.pathParameters['uvId']!,
+            jobId: s.uri.queryParameters['job']),
       ),
       GoRoute(
         path: '/processing/:uvId/:jobId',
-        builder: (_, s) => ProcessingPage(uvId: s.pathParameters['uvId']!, jobId: s.pathParameters['jobId']!),
+        builder: (_, s) => ProcessingPage(
+            uvId: s.pathParameters['uvId']!, jobId: s.pathParameters['jobId']!),
       ),
       GoRoute(
         path: '/practice/:uvId',
-        builder: (_, s) => PracticePage(uvId: s.pathParameters['uvId']!, initialIndex: int.tryParse(s.uri.queryParameters['idx'] ?? '')),
+        builder: (_, s) => PracticePage(
+            uvId: s.pathParameters['uvId']!,
+            initialIndex: int.tryParse(s.uri.queryParameters['idx'] ?? '')),
       ),
       GoRoute(
         path: '/record',
@@ -77,12 +84,18 @@ final routerProvider = Provider<GoRouter>((ref) {
             sentenceText: e['text'] as String,
             idx: e['idx'] as int,
             total: e['total'] as int,
+            youtubeVideoId: e['youtubeId'] as String,
+            sentenceStartMs: e['startMs'] as int,
+            sentenceEndMs: e['endMs'] as int,
           );
         },
       ),
       GoRoute(
         path: '/recording-issues',
-        builder: (_, s) => RecordingIssuesPage(uvId: s.uri.queryParameters['uv'] ?? '', idx: intQ(s, 'idx'), total: intQ(s, 'total')),
+        builder: (_, s) => RecordingIssuesPage(
+            uvId: s.uri.queryParameters['uv'] ?? '',
+            idx: intQ(s, 'idx'),
+            total: intQ(s, 'total')),
       ),
       GoRoute(
         path: '/compare/:attemptId',
@@ -91,6 +104,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           uvId: s.uri.queryParameters['uv'] ?? '',
           idx: intQ(s, 'idx'),
           total: intQ(s, 'total'),
+          localAttempt: s.extra is Attempt ? s.extra as Attempt : null,
         ),
       ),
       GoRoute(
@@ -100,14 +114,26 @@ final routerProvider = Provider<GoRouter>((ref) {
           uvId: s.uri.queryParameters['uv'] ?? '',
           idx: intQ(s, 'idx'),
           total: intQ(s, 'total'),
+          localAttempt: s.extra is Attempt ? s.extra as Attempt : null,
         ),
       ),
       GoRoute(path: '/vocabulary', builder: (_, __) => const VocabularyPage()),
-      GoRoute(path: '/review-mode', builder: (_, s) => ReviewModePage(categoryId: s.extra as String?)),
-      GoRoute(path: '/review/flip', builder: (_, s) => ReviewPage(categoryId: s.extra as String?)),
-      GoRoute(path: '/review/type', builder: (_, s) => TypeReviewPage(categoryId: s.extra as String?)),
-      GoRoute(path: '/review/listen', builder: (_, s) => ListenTypePage(categoryId: s.extra as String?)),
-      GoRoute(path: '/review-done', builder: (_, s) => ReviewDonePage(summary: s.extra as Map<String, dynamic>)),
+      GoRoute(
+          path: '/review-mode',
+          builder: (_, s) => ReviewModePage(categoryId: s.extra as String?)),
+      GoRoute(
+          path: '/review/flip',
+          builder: (_, s) => ReviewPage(categoryId: s.extra as String?)),
+      GoRoute(
+          path: '/review/type',
+          builder: (_, s) => TypeReviewPage(categoryId: s.extra as String?)),
+      GoRoute(
+          path: '/review/listen',
+          builder: (_, s) => ListenTypePage(categoryId: s.extra as String?)),
+      GoRoute(
+          path: '/review-done',
+          builder: (_, s) =>
+              ReviewDonePage(summary: s.extra as Map<String, dynamic>)),
     ],
   );
 });

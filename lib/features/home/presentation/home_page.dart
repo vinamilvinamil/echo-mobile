@@ -153,7 +153,13 @@ class HomePage extends ConsumerWidget {
                     Expanded(child: Text('Luyện thêm 1 câu để giữ chuỗi ${h.streakCurrent} ngày',
                         style: const TextStyle(fontSize: 14, height: 1.3))),
                     if (h.continueItems.isNotEmpty)
-                      PrimaryButton(label: 'Luyện', onPressed: () => context.push('/practice/${h.continueItems.first.userVideoId}')),
+                      SizedBox(
+                        width: 88,
+                        child: PrimaryButton(
+                          label: 'Luyện',
+                          onPressed: () => context.push('/practice/${h.continueItems.first.userVideoId}'),
+                        ),
+                      ),
                   ]),
                 ),
             ]);

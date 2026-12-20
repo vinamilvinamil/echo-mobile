@@ -4,6 +4,7 @@ class AttemptModel {
   static Attempt fromJson(Map<String, dynamic> j) {
     final s = j['score'] as Map<String, dynamic>?;
     final sentence = (j['sentence'] as Map<String, dynamic>?) ?? const {};
+    final modelVersion = (j['model_version'] ?? s?['model_version']) as String?;
     return Attempt(
       id: j['attempt_id'] as String,
       status: j['status'] as String,
@@ -13,13 +14,17 @@ class AttemptModel {
       rhythm: (s?['rhythm'] as num?)?.toInt(),
       intonation: (s?['intonation'] as num?)?.toInt(),
       confidence: s?['confidence'] as String?,
-      words: ((j['words'] as List?) ?? const []).cast<Map<String, dynamic>>().map((w) => WordResult(
-            idx: (w['idx'] as num).toInt(),
-            expected: w['expected'] as String,
-            recognized: w['recognized'] as String?,
-            status: w['status'] as String,
-            score: (w['score'] as num).toInt(),
-          )).toList(),
+      isLocal: modelVersion?.startsWith('sherpa-onnx-') ?? false,
+      words: ((j['words'] as List?) ?? const [])
+          .cast<Map<String, dynamic>>()
+          .map((w) => WordResult(
+                idx: (w['idx'] as num).toInt(),
+                expected: w['expected'] as String,
+                recognized: w['recognized'] as String?,
+                status: w['status'] as String,
+                score: (w['score'] as num).toInt(),
+              ))
+          .toList(),
     );
   }
 }

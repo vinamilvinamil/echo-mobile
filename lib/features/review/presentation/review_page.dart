@@ -51,6 +51,10 @@ class _ReviewPageState extends ConsumerState<ReviewPage> {
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Text(c.word ?? '', style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w700)),
                 if (c.ipa != null) Text(c.ipa!, style: const TextStyle(fontSize: 17, color: EchoTokens.muted)),
+                if (c.pos != null) ...[
+                  const SizedBox(height: 4),
+                  Text(c.pos!, style: const TextStyle(fontSize: 14, color: EchoTokens.muted)),
+                ],
                 if (!revealed) ...[
                   const SizedBox(height: 18),
                   const Text('Lật để xem nghĩa', style: TextStyle(fontSize: 15, color: EchoTokens.muted)),
